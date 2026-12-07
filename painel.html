@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Operacional</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f1115;
+      color: #f3f4f6;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      margin: 0 0 16px;
+      font-size: 20px;
+    }
+    .barra {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button.sec {
+      background: #374151;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: #181b22;
+      border: 1px solid #2a2f3a;
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .card .rotulo {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 6px;
+    }
+    .card .valor {
+      font-size: 20px;
+      font-weight: bold;
+    }
+    .secao {
+      background: #181b22;
+      border: 1px solid #2a2f3a;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 16px;
+      overflow-x: auto;
+    }
+    .secao h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid #262b36;
+    }
+    .vazio {
+      color: #9ca3af;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Painel Operacional — Processos &amp; Dados</h1>
+
+  <div class="barra">
+    <button id="btnAtualizar">Atualizar Agora</button>
+    <button id="btnReconciliar" class="sec">Rodar Reconciliação Agora</button>
+    <span id="statusSync" class="vazio">Carregando...</span>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="rotulo">Total de Pedidos</div>
+      <div class="valor" id="totalQtdPedidos">0</div>
+    </div>
+    <div class="card">
+      <div class="rotulo">Valor Bruto Pedidos</div>
+      <div class="valor" id="totalBrutoPedidos">R$ 0,00</div>
+    </div>
+    <div class="card">
+      <div class="rotulo">Lucro Extra Negociação</div>
+      <div class="valor" id="lucroExtra">R$ 0,00</div>
+    </div>
+    <div class="card">
+      <div class="rotulo">Estornos (Qtd / Total)</div>
+      <div class="valor" id="totalEstornos">0 / R$ 0,00</div>
+    </div>
+  </div>
+
+  <div class="secao">
+    <h2>Pedidos em Curso (Inclui Coleta / Motoboy)</h2>
+    <div id="boxPedidos"></div>
+  </div>
+
+  <div class="secao">
+    <h2>Fila de Retentativas (Pendentes / Falhas)</h2>
+    <div id="boxRetentativas"></div>
+  </div>
+
+  <div class="secao">
+    <h2>Alertas Críticos Abertos</h2>
+    <div id="boxAlertas"></div>
+  </div>
+
+  <script>
+    function fmtMoeda(v) {
+      return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function montarTabela(colunas, linhas, vazioMsg) {
+      if (!linhas || linhas.length === 0) {
+        return `<div class="vazio">${vazioMsg}</div>`;
+      }
+      const ths = colunas.map((c) => `<th>${c.titulo}</th>`).join("");
+      const trs = linhas
+        .map((row) => {
+          const tds = colunas.map((c) => `<td>${c.render(row)}</td>`).join("");
+          return `<tr>${tds}</tr>`;
+        })
+        .join("");
+      return `<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+    }
+
+    async function carregarResumo() {
+      const statusEl = document.getElementById("statusSync");
+      try {
+        const resp = await fetch("/operacao/resumo");
+        if (!resp.ok) throw new Error("Falha HTTP " + resp.status);
+        const dados = await resp.json();
+
+        const totais = dados.totais || {};
+        document.getElementById("totalQtdPedidos").textContent = totais.pedidos?.quantidade ?? 0;
+        document.getElementById("totalBrutoPedidos").textContent = fmtMoeda(totais.pedidos?.valorBrutoTotal ?? 0);
+        document.getElementById("lucroExtra").textContent = fmtMoeda(totais.lucroExtraNegociacao ?? 0);
+        document.getElementById("totalEstornos").textContent =
+          `${totais.estornos?.quantidade ?? 0} / ${fmtMoeda(totais.estornos?.valorTotal ?? 0)}`;
+
+        document.getElementById("boxPedidos").innerHTML = montarTabela(
+          [
+            { titulo: "Pedido Canal", render: (r) => r.codigo_pedido_canal || r.id },
+            { titulo: "Canal", render: (r) => r.canal || "-" },
+            { titulo: "Status", render: (r) => r.status_pedido || "-" },
+            { titulo: "Expedição", render: (r) => r.modalidade_expedicao || "ENVIO_DIRETO" },
+            { titulo: "Coleta", render: (r) => r.status_coleta || "NAO_APLICAVEL" }
+          ],
+          dados.pedidosEmCurso,
+          "Nenhum pedido em curso no momento."
+        );
+
+        document.getElementById("boxRetentativas").innerHTML = montarTabela(
+          [
+            { titulo: "Tipo", render: (r) => r.tipo_operacao || "-" },
+            { titulo: "Status", render: (r) => r.status || "-" },
+            { titulo: "Tentativas", render: (r) => `${r.tentativas ?? 0}/${r.max_tentativas ?? 5}` },
+            { titulo: "Erro", render: (r) => r.ultimo_erro || "-" }
+          ],
+          dados.retentativasPendentes,
+          "Nenhuma retentativa pendente ou com falha."
+        );
+
+        document.getElementById("boxAlertas").innerHTML = montarTabela(
+          [
+            { titulo: "Tipo", render: (r) => r.tipo_alerta || "-" },
+            { titulo: "Severidade", render: (r) => r.severidade || "-" },
+            { titulo: "Mensagem", render: (r) => r.mensagem || "-" }
+          ],
+          dados.alertasAbertos,
+          "Nenhum alerta crítico aberto."
+        );
+
+        statusEl.textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR");
+      } catch (err) {
+        statusEl.textContent = "Erro ao atualizar: " + err.message;
+      }
+    }
+
+    async function rodarReconciliacao() {
+      const statusEl = document.getElementById("statusSync");
+      statusEl.textContent = "Executando reconciliação...";
+      try {
+        const resp = await fetch("/cron/reconciliar", { method: "POST" });
+        if (!resp.ok) throw new Error("Falha HTTP " + resp.status);
+        await carregarResumo();
+      } catch (err) {
+        statusEl.textContent = "Erro na reconciliação: " + err.message;
+      }
+    }
+
+    document.getElementById("btnAtualizar").addEventListener("click", carregarResumo);
+    document.getElementById("btnReconciliar").addEventListener("click", rodarReconciliacao);
+
+    carregarResumo();
+    setInterval(carregarResumo, 15000);
+  </script>
+</body>
+</html>
