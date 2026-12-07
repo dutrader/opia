@@ -1,0 +1,16 @@
+{
+  "name": "operacao-multicanal-autonoma",
+  "version": "1.0.0",
+  "private": true,
+  "main": "server_worker.js",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node server_worker.js",
+    "healthcheck": "node healthcheck_sistema.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0"
+  }
+}
