@@ -32,18 +32,32 @@ const FALLBACK_TERMS = [
 async function generateSearchTerms({ db, geminiClient = gemini, count = 5 } = {}) {
   const nowIso = new Date().toISOString();
 
-  const { data: recentRows, error } = await db
-    .from('search_memory')
-    .select('search_term, region, cooldown_until')
-    .gte('cooldown_until', nowIso)
-    .order('executed_at', { ascending: false })
-    .limit(50);
+  const [{ data: recentRows, error }, { data: topRows }] = await Promise.all([
+    db
+      .from('search_memory')
+      .select('search_term, region, cooldown_until')
+      .gte('cooldown_until', nowIso)
+      .order('executed_at', { ascending: false })
+      .limit(50),
+    db
+      .from('search_memory')
+      .select('search_term, region, category, leads_approved')
+      .gt('leads_approved', 0)
+      .order('leads_approved', { ascending: false })
+      .limit(10),
+  ]);
 
   if (error) {
     throw new Error(`Erro ao consultar search_memory: ${error.message}`);
   }
 
   const blockedTerms = new Set((recentRows || []).map((r) => r.search_term.toLowerCase().trim()));
+  const winnersSummary =
+    (topRows || []).length > 0
+      ? `Termos/categorias que mais aprovaram leads recentemente: ${topRows
+          .map((t) => `"${t.search_term}" (${t.region}/${t.category}: ${t.leads_approved} aprovados)`)
+          .join('; ')}. Inspire-se nesses nichos vencedores sem repetir os termos.`
+      : '';
 
   let generated = [];
   try {
@@ -51,6 +65,7 @@ async function generateSearchTerms({ db, geminiClient = gemini, count = 5 } = {}
       `Gere ${count} termos de busca inéditos para encontrar fornecedores e importadoras chinesas no Instagram`,
       `nas regiões de São Paulo: ${TARGET_REGIONS.join(', ')}.`,
       `Foco: atacadistas, importadores diretos, distribuidores que possam enviar venda avulsa ou dropshipping.`,
+      winnersSummary,
       `NÃO repita nenhum destes termos recentes: ${Array.from(blockedTerms).join(', ') || 'nenhum'}.`,
       `Em "region", use exatamente um dos valores: "Brás", "25 de Março" ou "Bom Retiro".`,
     ].join('\n');

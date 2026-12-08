@@ -2,6 +2,7 @@ const gemini = require('./geminiClient');
 const { sendMetaMessage } = require('./metaSender');
 const { extractSupplierJson } = require('./jsonExtractor');
 const { validateSupplierPayload } = require('./ruleValidator');
+const { getActivePlaybookAndLessons } = require('./selfImprover');
 
 const STATES = {
   NEW: 'NEW',
@@ -15,7 +16,7 @@ const STATES = {
   MANUAL_TAKEOVER: 'MANUAL_TAKEOVER',
 };
 
-const AGENT_SYSTEM_INSTRUCTION = `Você representa a área de compras e parcerias de uma operação de e-commerce em São Paulo (reportando diretamente ao CEO).
+const DEFAULT_SYSTEM_INSTRUCTION = `Você representa a área de compras e parcerias de uma operação de e-commerce em São Paulo (reportando diretamente ao CEO).
 Seu objetivo é conversar com fornecedores do Brás, 25 de Março e Bom Retiro via WhatsApp ou Instagram DM de forma 100% humana, natural, educada e objetiva — sem parecer robô, sem listas longas e sem termos técnicos de IA.
 
 REGRAS DE NEGOCIAÇÃO E DISCERNIMENTO:
@@ -56,6 +57,11 @@ async function startOutreach({
     return { skipped: true, reason: 'Fornecedor sem recipientId (telefone ou IG user ID).' };
   }
 
+  const playbook = await getActivePlaybookAndLessons({
+    db,
+    defaultInstruction: DEFAULT_SYSTEM_INSTRUCTION,
+  });
+
   const prompt = [
     `Escreva a primeira mensagem de abordagem para o fornecedor "${supplier.business_name}" (${supplier.region}).`,
     `Canal: ${supplier.channel === 'whatsapp' ? 'WhatsApp' : 'Instagram DM'}.`,
@@ -65,7 +71,7 @@ async function startOutreach({
   ].join('\n');
 
   const replyText = await geminiClient.generateText({
-    systemInstruction: AGENT_SYSTEM_INSTRUCTION,
+    systemInstruction: playbook.systemInstruction,
     prompt,
     temperature: 0.7,
   });
@@ -89,11 +95,12 @@ async function startOutreach({
     .from('suppliers_queue')
     .update({
       conversation_state: STATES.CONTACTED,
+      playbook_version: playbook.version,
       last_message_at: new Date().toISOString(),
     })
     .eq('id', supplier.id);
 
-  return { skipped: false, state: STATES.CONTACTED, text: replyText.trim() };
+  return { skipped: false, state: STATES.CONTACTED, playbookVersion: playbook.version, text: replyText.trim() };
 }
 
 async function handleInboundMessage({
@@ -181,6 +188,11 @@ async function handleInboundMessage({
     }
   }
 
+  const playbook = await getActivePlaybookAndLessons({
+    db,
+    defaultInstruction: DEFAULT_SYSTEM_INSTRUCTION,
+  });
+
   const missingList = validation.errors.length > 0 ? validation.errors.join('; ') : 'nenhum';
   const transcript = (messages || [])
     .map((m) => `[${m.sender_type === 'supplier' ? 'FORNECEDOR' : 'VOCÊ'}]: ${m.message_text}`)
@@ -200,7 +212,7 @@ async function handleInboundMessage({
   ].join('\n');
 
   const replyText = await geminiClient.generateText({
-    systemInstruction: AGENT_SYSTEM_INSTRUCTION,
+    systemInstruction: playbook.systemInstruction,
     prompt: replyPrompt,
     temperature: 0.65,
   });
@@ -224,6 +236,7 @@ async function handleInboundMessage({
     .from('suppliers_queue')
     .update({
       conversation_state: nextState,
+      playbook_version: playbook.version,
       extracted_data: extracted,
       validation_errors: validation.errors,
       last_message_at: new Date().toISOString(),
@@ -234,9 +247,16 @@ async function handleInboundMessage({
     supplierId: supplier.id,
     aiReplied: true,
     state: nextState,
+    playbookVersion: playbook.version,
     validation,
     replyText: replyText.trim(),
   };
 }
 
-module.exports = { STATES, nextStateAfterInbound, startOutreach, handleInboundMessage };
+module.exports = {
+  STATES,
+  DEFAULT_SYSTEM_INSTRUCTION,
+  nextStateAfterInbound,
+  startOutreach,
+  handleInboundMessage,
+};

@@ -1,7 +1,8 @@
 const { runScoutCycle } = require('./instagramScout');
 const { sendMetaMessage } = require('./metaSender');
-const { STATES, startOutreach, handleInboundMessage } = require('./agentEngine');
+const { STATES, DEFAULT_SYSTEM_INSTRUCTION, startOutreach, handleInboundMessage } = require('./agentEngine');
 const { validateSupplierPayload } = require('./ruleValidator');
+const { runSelfImprovementCycle } = require('./selfImprover');
 
 function enviarTexto(res, statusCode, texto) {
   const body = String(texto);
@@ -28,6 +29,7 @@ async function handleProspeccaoHttp({
   sender = sendMetaMessage,
   outreachStarter = startOutreach,
   inboundHandler = handleInboundMessage,
+  evolutionRunner = runSelfImprovementCycle,
 }) {
   const parsed = new URL(fullUrl || urlPath, 'http://localhost');
   const query = parsed.searchParams;
@@ -354,6 +356,50 @@ async function handleProspeccaoHttp({
       .eq('id', supplier.id);
 
     enviarJson(res, 200, { approved: true, qualifiedSupplier: qualified });
+    return true;
+  }
+
+  // 10. Auto-Melhoramento Recursivo: listar versões de playbook e lições aprendidas
+  if (req.method === 'GET' && urlPath === '/api/dashboard/evolution') {
+    const [{ data: playbooks, error: pbErr }, { data: lessons, error: lsErr }] = await Promise.all([
+      db.from('prompt_playbooks').select('*').order('version', { ascending: false }).limit(20),
+      db.from('process_lessons').select('*').order('created_at', { ascending: false }).limit(30),
+    ]);
+    if (pbErr) throw pbErr;
+    if (lsErr) throw lsErr;
+
+    enviarJson(res, 200, { playbooks: playbooks || [], lessons: lessons || [] });
+    return true;
+  }
+
+  // 11. Disparar ciclo de Auto-Melhoramento Recursivo sob demanda
+  if (req.method === 'POST' && urlPath === '/api/dashboard/evolution/run') {
+    const result = await evolutionRunner({
+      db,
+      defaultInstruction: DEFAULT_SYSTEM_INSTRUCTION,
+    });
+    enviarJson(res, 200, result);
+    return true;
+  }
+
+  // 12. Rollback manual para uma versão específica de playbook
+  const rollbackMatch = urlPath.match(/^\/api\/dashboard\/evolution\/([^/]+)\/rollback$/);
+  if (req.method === 'POST' && rollbackMatch) {
+    const playbookId = rollbackMatch[1];
+    await db.from('prompt_playbooks').update({ is_active: false }).eq('agent_role', 'negotiation_agent');
+    const { data: restored, error } = await db
+      .from('prompt_playbooks')
+      .update({ is_active: true })
+      .eq('id', playbookId)
+      .select()
+      .single();
+
+    if (error || !restored) {
+      enviarJson(res, 404, { error: 'Versão de playbook não encontrada.' });
+      return true;
+    }
+
+    enviarJson(res, 200, { restored });
     return true;
   }
 
