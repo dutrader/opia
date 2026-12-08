@@ -9,6 +9,8 @@ const { Fila15MinutosStateMachineV2 } = require("./state_machine_15m_v2");
 const { WebhookPedidoProcessor } = require("./webhook_etiqueta_handler");
 const { WorkerReconciliador } = require("./worker_reconciliador");
 const { paraPedidoJs } = require("./contrato_campos");
+const { handleProspeccaoHttp } = require("./src/prospeccao/rotasHttp");
+const { runScoutCycle } = require("./src/prospeccao/instagramScout");
 
 function lerJsonBody(req, limiteBytes = 1024 * 1024) {
   return new Promise((resolve, reject) => {
@@ -314,6 +316,18 @@ async function iniciarServidor() {
 
   reconciliador.iniciarLoop();
 
+  if (process.env.SCOUT_CRON_ENABLED === "true") {
+    const scoutIntervalMs = Math.max(Number(process.env.SCOUT_INTERVAL_MINUTES || 60), 15) * 60 * 1000;
+    setInterval(async () => {
+      try {
+        const resumo = await runScoutCycle({ db, count: 3 });
+        console.log(JSON.stringify({ evento: "SCOUT_CRON_CONCLUIDO", ...resumo }));
+      } catch (err) {
+        console.error(JSON.stringify({ evento: "SCOUT_CRON_ERRO", erro: err?.message || String(err) }));
+      }
+    }, scoutIntervalMs);
+  }
+
   const painelPath = path.join(__dirname, "public", "painel.html");
 
   const server = http.createServer(async (req, res) => {
@@ -426,6 +440,18 @@ async function iniciarServidor() {
         return enviarJson(res, 200, { ...resultado, coletaInfo });
       }
 
+      // Rotas de Prospecção de Fornecedores, Webhooks Meta e Monitoramento
+      const tratadoProspeccao = await handleProspeccaoHttp({
+        req,
+        res,
+        urlPath,
+        fullUrl: req.url,
+        db,
+        lerJsonBody,
+        enviarJson
+      });
+      if (tratadoProspeccao) return;
+
       return enviarJson(res, 404, { erro: "Rota não encontrada" });
     } catch (err) {
       await externos.alertas
@@ -453,7 +479,11 @@ async function iniciarServidor() {
           "POST /cron/reconciliar",
           "GET /operacao/resumo",
           "POST /webhooks/pedido",
-          "POST /eventos/resposta-fornecedor"
+          "POST /eventos/resposta-fornecedor",
+          "GET /webhooks/meta",
+          "POST /webhooks/meta",
+          "GET /api/dashboard/prospecting",
+          "GET /api/dashboard/negotiations"
         ]
       })
     );

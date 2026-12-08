@@ -12,14 +12,45 @@
       margin: 0;
       padding: 20px;
     }
+    .topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
     h1 {
-      margin: 0 0 16px;
+      margin: 0;
       font-size: 20px;
+    }
+    .abas {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .aba-btn {
+      background: #181b22;
+      color: #9ca3af;
+      border: 1px solid #2a2f3a;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .aba-btn.ativa {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+    .oculto {
+      display: none !important;
     }
     .barra {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
+      align-items: center;
       margin-bottom: 18px;
     }
     button {
@@ -33,6 +64,20 @@
     }
     button.sec {
       background: #374151;
+    }
+    button.ok {
+      background: #059669;
+    }
+    button.warn {
+      background: #d97706;
+    }
+    select, input[type="text"] {
+      background: #111318;
+      color: #f3f4f6;
+      border: 1px solid #2a2f3a;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13px;
     }
     .cards {
       display: grid;
@@ -67,6 +112,14 @@
       margin: 0 0 10px;
       font-size: 15px;
     }
+    .secao-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -81,52 +134,244 @@
       color: #9ca3af;
       font-size: 13px;
     }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: bold;
+    }
+    .badge.ok { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .badge.warn { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .badge.err { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+    .badge.info { background: rgba(37, 99, 235, 0.22); color: #60a5fa; }
+
+    /* Histórico de Negociação */
+    .split-negociacao {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .split-negociacao { grid-template-columns: 1fr; }
+    }
+    .lista-fornecedores {
+      background: #181b22;
+      border: 1px solid #2a2f3a;
+      border-radius: 8px;
+      max-height: 620px;
+      overflow-y: auto;
+    }
+    .item-fornecedor {
+      padding: 12px;
+      border-bottom: 1px solid #262b36;
+      cursor: pointer;
+    }
+    .item-fornecedor:hover, .item-fornecedor.ativo {
+      background: #232834;
+    }
+    .chat-box {
+      background: #181b22;
+      border: 1px solid #2a2f3a;
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+    }
+    .dados-extraidos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      background: #111318;
+      border: 1px solid #262b36;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .mensagens-scroll {
+      background: #0f1115;
+      border: 1px solid #262b36;
+      border-radius: 6px;
+      padding: 12px;
+      height: 330px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .msg {
+      max-width: 78%;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .msg.in { align-self: flex-start; background: #232834; }
+    .msg.ai { align-self: flex-end; background: #064e3b; }
+    .msg.humano { align-self: flex-end; background: #1e3a8a; }
+    .msg .autor { font-size: 11px; color: #9ca3af; margin-bottom: 2px; }
+    .composer {
+      display: flex;
+      gap: 8px;
+    }
+    .composer input {
+      flex: 1;
+    }
   </style>
 </head>
 <body>
-  <h1>Painel Operacional — Processos &amp; Dados</h1>
-
-  <div class="barra">
-    <button id="btnAtualizar">Atualizar Agora</button>
-    <button id="btnReconciliar" class="sec">Rodar Reconciliação Agora</button>
-    <span id="statusSync" class="vazio">Carregando...</span>
-  </div>
-
-  <div class="cards">
-    <div class="card">
-      <div class="rotulo">Total de Pedidos</div>
-      <div class="valor" id="totalQtdPedidos">0</div>
-    </div>
-    <div class="card">
-      <div class="rotulo">Valor Bruto Pedidos</div>
-      <div class="valor" id="totalBrutoPedidos">R$ 0,00</div>
-    </div>
-    <div class="card">
-      <div class="rotulo">Lucro Extra Negociação</div>
-      <div class="valor" id="lucroExtra">R$ 0,00</div>
-    </div>
-    <div class="card">
-      <div class="rotulo">Estornos (Qtd / Total)</div>
-      <div class="valor" id="totalEstornos">0 / R$ 0,00</div>
+  <div class="topo">
+    <h1>Painel Operacional — Processos &amp; Dados</h1>
+    <div class="abas">
+      <button class="aba-btn ativa" id="btnAbaOperacao" onclick="trocarAba('operacao')">Operação &amp; Pedidos</button>
+      <button class="aba-btn" id="btnAbaProspeccao" onclick="trocarAba('prospeccao')">Fila de Prospecção</button>
+      <button class="aba-btn" id="btnAbaNegociacao" onclick="trocarAba('negociacao')">Histórico de Negociação</button>
     </div>
   </div>
 
-  <div class="secao">
-    <h2>Pedidos em Curso (Inclui Coleta / Motoboy)</h2>
-    <div id="boxPedidos"></div>
+  <!-- ABA 1: OPERAÇÃO EXISTENTE (INTACTA) -->
+  <div id="abaOperacao">
+    <div class="barra">
+      <button id="btnAtualizar">Atualizar Agora</button>
+      <button id="btnReconciliar" class="sec">Rodar Reconciliação Agora</button>
+      <span id="statusSync" class="vazio">Carregando...</span>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="rotulo">Total de Pedidos</div>
+        <div class="valor" id="totalQtdPedidos">0</div>
+      </div>
+      <div class="card">
+        <div class="rotulo">Valor Bruto Pedidos</div>
+        <div class="valor" id="totalBrutoPedidos">R$ 0,00</div>
+      </div>
+      <div class="card">
+        <div class="rotulo">Lucro Extra Negociação</div>
+        <div class="valor" id="lucroExtra">R$ 0,00</div>
+      </div>
+      <div class="card">
+        <div class="rotulo">Estornos (Qtd / Total)</div>
+        <div class="valor" id="totalEstornos">0 / R$ 0,00</div>
+      </div>
+    </div>
+
+    <div class="secao">
+      <h2>Pedidos em Curso (Inclui Coleta / Motoboy)</h2>
+      <div id="boxPedidos"></div>
+    </div>
+
+    <div class="secao">
+      <h2>Fila de Retentativas (Pendentes / Falhas)</h2>
+      <div id="boxRetentativas"></div>
+    </div>
+
+    <div class="secao">
+      <h2>Alertas Críticos Abertos</h2>
+      <div id="boxAlertas"></div>
+    </div>
   </div>
 
-  <div class="secao">
-    <h2>Fila de Retentativas (Pendentes / Falhas)</h2>
-    <div id="boxRetentativas"></div>
+  <!-- ABA 2: FILA DE PROSPECÇÃO (SCOUT) -->
+  <div id="abaProspeccao" class="oculto">
+    <div class="secao">
+      <div class="secao-topo">
+        <h2>Buscas Recentes do Agente Scout (Tabela de Memória)</h2>
+        <button onclick="rodarScoutAgora()">Executar Busca Scout Agora</button>
+      </div>
+      <div id="boxHistoricoBuscas"></div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-topo">
+        <h2>Fila de Leads Encontrados (Instagram)</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <select id="filtroPreFiltro" onchange="carregarProspeccao()">
+            <option value="all">Todos os Status</option>
+            <option value="approved_for_contact">Aprovados p/ Abordagem</option>
+            <option value="discarded">Descartados</option>
+            <option value="pending">Pendentes</option>
+          </select>
+          <select id="filtroRegiao" onchange="carregarProspeccao()">
+            <option value="all">Todas as Regiões</option>
+            <option value="Brás">Brás</option>
+            <option value="25 de Março">25 de Março</option>
+            <option value="Bom Retiro">Bom Retiro</option>
+          </select>
+        </div>
+      </div>
+      <div id="boxLeads"></div>
+    </div>
   </div>
 
-  <div class="secao">
-    <h2>Alertas Críticos Abertos</h2>
-    <div id="boxAlertas"></div>
+  <!-- ABA 3: HISTÓRICO DE NEGOCIAÇÃO (FILTRADO POR FORNECEDOR) -->
+  <div id="abaNegociacao" class="oculto">
+    <div class="barra">
+      <select id="filtroEstadoNeg" onchange="carregarNegociacoes()">
+        <option value="all">Todos os Estados</option>
+        <option value="CONTACTED">Contactados</option>
+        <option value="QUALIFYING">Em Qualificação</option>
+        <option value="NEGOTIATING">Em Negociação</option>
+        <option value="PENDING_APPROVAL">Aguardando Sua Aprovação</option>
+        <option value="APPROVED">Aprovados &amp; Cadastrados</option>
+        <option value="MANUAL_TAKEOVER">Intervenção Manual</option>
+      </select>
+      <select id="filtroCanalNeg" onchange="carregarNegociacoes()">
+        <option value="all">Todos os Canais</option>
+        <option value="instagram_dm">Instagram DM</option>
+        <option value="whatsapp">WhatsApp</option>
+      </select>
+      <button class="sec" onclick="carregarNegociacoes()">Atualizar Lista</button>
+    </div>
+
+    <div class="split-negociacao">
+      <div class="lista-fornecedores" id="listaFornecedores"></div>
+
+      <div class="chat-box">
+        <div class="secao-topo">
+          <div>
+            <h2 id="chatNomeFornecedor" style="margin:0;">Selecione um fornecedor ao lado</h2>
+            <small id="chatMetaFornecedor" class="vazio"></small>
+          </div>
+          <div id="chatAcoes" style="display:none;gap:8px;">
+            <button class="warn" id="btnTakeover" onclick="alternarTakeover()">Assumir Conversa</button>
+            <button class="ok" id="btnAprovar" onclick="aprovarFornecedor()">Aprovar &amp; Cadastrar</button>
+          </div>
+        </div>
+
+        <div class="dados-extraidos" id="boxDadosExtraidos" style="display:none;"></div>
+        <div id="bannerValidacao" style="margin-bottom:8px;font-size:12px;"></div>
+
+        <div class="mensagens-scroll" id="boxMensagensChat">
+          <div class="vazio">Clique em um fornecedor para ver exclusivamente o histórico completo dessa conversa.</div>
+        </div>
+
+        <div class="composer" id="boxComposer" style="display:none;">
+          <input type="text" id="inputMensagemManual" placeholder="Digite uma mensagem manual para o fornecedor..." />
+          <button onclick="enviarMensagemManual()">Enviar</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
+    let fornecedorSelecionadoId = null;
+    let takeoverAtivo = false;
+
+    function trocarAba(aba) {
+      document.getElementById("abaOperacao").classList.toggle("oculto", aba !== "operacao");
+      document.getElementById("abaProspeccao").classList.toggle("oculto", aba !== "prospeccao");
+      document.getElementById("abaNegociacao").classList.toggle("oculto", aba !== "negociacao");
+
+      document.getElementById("btnAbaOperacao").classList.toggle("ativa", aba === "operacao");
+      document.getElementById("btnAbaProspeccao").classList.toggle("ativa", aba === "prospeccao");
+      document.getElementById("btnAbaNegociacao").classList.toggle("ativa", aba === "negociacao");
+
+      if (aba === "prospeccao") carregarProspeccao();
+      if (aba === "negociacao") carregarNegociacoes();
+    }
+
     function fmtMoeda(v) {
       return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     }
@@ -208,6 +453,175 @@
       } catch (err) {
         statusEl.textContent = "Erro na reconciliação: " + err.message;
       }
+    }
+
+    async function carregarProspeccao() {
+      const pre = document.getElementById("filtroPreFiltro").value;
+      const reg = document.getElementById("filtroRegiao").value;
+      const resp = await fetch(`/api/dashboard/prospecting?pre_filter_status=${encodeURIComponent(pre)}&region=${encodeURIComponent(reg)}`);
+      const dados = await resp.json();
+
+      document.getElementById("boxHistoricoBuscas").innerHTML = montarTabela(
+        [
+          { titulo: "Termo Buscado", render: (r) => `<strong>${r.search_term}</strong>` },
+          { titulo: "Região", render: (r) => r.region },
+          { titulo: "Categoria", render: (r) => r.category },
+          { titulo: "Encontrados", render: (r) => r.leads_found },
+          { titulo: "Aprovados", render: (r) => r.leads_approved },
+          { titulo: "Data", render: (r) => new Date(r.executed_at).toLocaleString("pt-BR") }
+        ],
+        dados.searchHistory,
+        "Nenhuma busca registrada pelo Scout ainda."
+      );
+
+      document.getElementById("boxLeads").innerHTML = montarTabela(
+        [
+          { titulo: "Fornecedor", render: (r) => `<strong>${r.business_name}</strong><br><small class="vazio">@${r.instagram_handle || "-"}</small>` },
+          { titulo: "Região", render: (r) => r.region },
+          { titulo: "Canal", render: (r) => r.channel },
+          {
+            titulo: "Pré-Filtro",
+            render: (r) => {
+              const cls = r.pre_filter_status === "approved_for_contact" ? "ok" : r.pre_filter_status === "discarded" ? "err" : "warn";
+              return `<span class="badge ${cls}">${r.pre_filter_status}</span>`;
+            }
+          },
+          { titulo: "Estado", render: (r) => `<span class="badge info">${r.conversation_state}</span>` },
+          {
+            titulo: "Ação",
+            render: (r) =>
+              r.pre_filter_status === "approved_for_contact" && r.conversation_state === "NEW"
+                ? `<button class="sec" onclick="iniciarAbordagem('${r.id}')">Iniciar Abordagem</button>`
+                : `<span class="vazio">${r.discard_reason || r.conversation_state}</span>`
+          }
+        ],
+        dados.leads,
+        "Nenhum lead encontrado para este filtro."
+      );
+    }
+
+    async function rodarScoutAgora() {
+      await fetch("/api/dashboard/scout/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ count: 3 })
+      });
+      await carregarProspeccao();
+    }
+
+    async function iniciarAbordagem(supplierId) {
+      await fetch(`/api/dashboard/prospecting/${supplierId}/outreach`, { method: "POST" });
+      await carregarProspeccao();
+    }
+
+    async function carregarNegociacoes() {
+      const state = document.getElementById("filtroEstadoNeg").value;
+      const channel = document.getElementById("filtroCanalNeg").value;
+      const resp = await fetch(`/api/dashboard/negotiations?state=${encodeURIComponent(state)}&channel=${encodeURIComponent(channel)}`);
+      const dados = await resp.json();
+
+      const lista = document.getElementById("listaFornecedores");
+      const sups = dados.suppliers || [];
+      if (sups.length === 0) {
+        lista.innerHTML = `<div style="padding:14px;" class="vazio">Nenhum fornecedor em contato.</div>`;
+        return;
+      }
+
+      lista.innerHTML = sups
+        .map(
+          (s) => `
+          <div class="item-fornecedor ${s.id === fornecedorSelecionadoId ? "ativo" : ""}" onclick="selecionarFornecedor('${s.id}')">
+            <div style="font-weight:bold;font-size:13px;">${s.business_name}</div>
+            <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:#9ca3af;">
+              <span>${s.region} · ${s.channel}</span>
+              <span class="badge info">${s.conversation_state}</span>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    async function selecionarFornecedor(supplierId) {
+      fornecedorSelecionadoId = supplierId;
+      await carregarNegociacoes();
+
+      const resp = await fetch(`/api/dashboard/negotiations/${supplierId}/messages`);
+      const dados = await resp.json();
+      const sup = dados.supplier;
+      takeoverAtivo = Boolean(sup.manual_takeover);
+
+      document.getElementById("chatNomeFornecedor").textContent = `${sup.business_name} (@${sup.instagram_handle || sup.phone || ""})`;
+      document.getElementById("chatMetaFornecedor").textContent = `Região: ${sup.region} | Canal: ${sup.channel} | Estado: ${sup.conversation_state}`;
+      document.getElementById("chatAcoes").style.display = "flex";
+      document.getElementById("boxComposer").style.display = "flex";
+      document.getElementById("btnTakeover").textContent = takeoverAtivo ? "Devolver p/ IA" : "Assumir Conversa";
+
+      const ext = sup.extracted_data || {};
+      const boxExt = document.getElementById("boxDadosExtraidos");
+      boxExt.style.display = "grid";
+      boxExt.innerHTML = `
+        <div><strong>Dropshipping / Avulso:</strong><br>${ext.supports_dropshipping || ext.supports_single_unit ? "Sim" : "Pendente"}</div>
+        <div><strong>Preço Base:</strong><br>${ext.base_price_brl ? fmtMoeda(ext.base_price_brl) : "Pendente"}</div>
+        <div><strong>Logística:</strong><br>${ext.logistics_notes || (ext.shipping_time_days ? ext.shipping_time_days + " dias" : "Pendente")}</div>
+        <div><strong>Chave Pix:</strong><br>${ext.pix_key || "Pendente"}</div>
+      `;
+
+      const banner = document.getElementById("bannerValidacao");
+      banner.innerHTML = dados.validation?.valid
+        ? `<span class="badge ok">Trava de Segurança OK — Pronto para aprovação final</span>`
+        : `<span class="badge warn">Pendências: ${(dados.validation?.errors || []).join(" | ")}</span>`;
+
+      const boxMsgs = document.getElementById("boxMensagensChat");
+      const msgs = dados.messages || [];
+      boxMsgs.innerHTML =
+        msgs
+          .map((m) => {
+            const cls = m.direction === "inbound" ? "in" : m.sender_type === "human_operator" ? "humano" : "ai";
+            const autor = m.sender_type === "supplier" ? "Fornecedor" : m.sender_type === "human_operator" ? "Você (Manual)" : "Agente IA";
+            return `<div class="msg ${cls}"><div class="autor">${autor} · ${new Date(m.created_at).toLocaleTimeString("pt-BR")}</div><div>${m.message_text}</div></div>`;
+          })
+          .join("") || `<div class="vazio">Sem mensagens trocadas ainda.</div>`;
+      boxMsgs.scrollTop = boxMsgs.scrollHeight;
+    }
+
+    async function alternarTakeover() {
+      if (!fornecedorSelecionadoId) return;
+      await fetch(`/api/dashboard/negotiations/${fornecedorSelecionadoId}/takeover`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active: !takeoverAtivo })
+      });
+      await selecionarFornecedor(fornecedorSelecionadoId);
+    }
+
+    async function enviarMensagemManual() {
+      if (!fornecedorSelecionadoId) return;
+      const input = document.getElementById("inputMensagemManual");
+      const text = input.value.trim();
+      if (!text) return;
+      await fetch(`/api/dashboard/negotiations/${fornecedorSelecionadoId}/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text })
+      });
+      input.value = "";
+      await selecionarFornecedor(fornecedorSelecionadoId);
+    }
+
+    async function aprovarFornecedor() {
+      if (!fornecedorSelecionadoId) return;
+      const resp = await fetch(`/api/dashboard/negotiations/${fornecedorSelecionadoId}/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" }
+      });
+      const dados = await resp.json();
+      if (!resp.ok) {
+        alert((dados.validationErrors || [dados.error]).join("\n"));
+      } else {
+        alert("Fornecedor aprovado e cadastrado no Supabase!");
+      }
+      await selecionarFornecedor(fornecedorSelecionadoId);
     }
 
     document.getElementById("btnAtualizar").addEventListener("click", carregarResumo);
