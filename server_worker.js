@@ -11,6 +11,8 @@ const { WorkerReconciliador } = require("./worker_reconciliador");
 const { paraPedidoJs } = require("./contrato_campos");
 const { handleProspeccaoHttp } = require("./src/prospeccao/rotasHttp");
 const { runScoutCycle } = require("./src/prospeccao/instagramScout");
+const { runSelfImprovementCycle } = require("./src/prospeccao/selfImprover");
+const { DEFAULT_SYSTEM_INSTRUCTION } = require("./src/prospeccao/agentEngine");
 
 function lerJsonBody(req, limiteBytes = 1024 * 1024) {
   return new Promise((resolve, reject) => {
@@ -328,6 +330,21 @@ async function iniciarServidor() {
     }, scoutIntervalMs);
   }
 
+  if (process.env.SELF_IMPROVE_CRON_ENABLED === "true") {
+    const improveIntervalMs = Math.max(Number(process.env.SELF_IMPROVE_INTERVAL_HOURS || 24), 1) * 60 * 60 * 1000;
+    setInterval(async () => {
+      try {
+        const resEvo = await runSelfImprovementCycle({
+          db,
+          defaultInstruction: DEFAULT_SYSTEM_INSTRUCTION
+        });
+        console.log(JSON.stringify({ evento: "AUTO_MELHORAMENTO_CONCLUIDO", ...resEvo }));
+      } catch (err) {
+        console.error(JSON.stringify({ evento: "AUTO_MELHORAMENTO_ERRO", erro: err?.message || String(err) }));
+      }
+    }, improveIntervalMs);
+  }
+
   const painelPath = path.join(__dirname, "public", "painel.html");
 
   const server = http.createServer(async (req, res) => {
@@ -440,7 +457,7 @@ async function iniciarServidor() {
         return enviarJson(res, 200, { ...resultado, coletaInfo });
       }
 
-      // Rotas de Prospecção de Fornecedores, Webhooks Meta e Monitoramento
+      // Rotas de Prospecção de Fornecedores, Webhooks Meta, Monitoramento e Auto-Melhoramento
       const tratadoProspeccao = await handleProspeccaoHttp({
         req,
         res,
@@ -483,7 +500,8 @@ async function iniciarServidor() {
           "GET /webhooks/meta",
           "POST /webhooks/meta",
           "GET /api/dashboard/prospecting",
-          "GET /api/dashboard/negotiations"
+          "GET /api/dashboard/negotiations",
+          "GET /api/dashboard/evolution"
         ]
       })
     );

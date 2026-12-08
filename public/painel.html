@@ -20,15 +20,8 @@
       gap: 12px;
       margin-bottom: 18px;
     }
-    h1 {
-      margin: 0;
-      font-size: 20px;
-    }
-    .abas {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    h1 { margin: 0; font-size: 20px; }
+    .abas { display: flex; gap: 8px; flex-wrap: wrap; }
     .aba-btn {
       background: #181b22;
       color: #9ca3af;
@@ -43,9 +36,7 @@
       color: #fff;
       border-color: #2563eb;
     }
-    .oculto {
-      display: none !important;
-    }
+    .oculto { display: none !important; }
     .barra {
       display: flex;
       gap: 10px;
@@ -62,15 +53,9 @@
       cursor: pointer;
       font-weight: bold;
     }
-    button.sec {
-      background: #374151;
-    }
-    button.ok {
-      background: #059669;
-    }
-    button.warn {
-      background: #d97706;
-    }
+    button.sec { background: #374151; }
+    button.ok { background: #059669; }
+    button.warn { background: #d97706; }
     select, input[type="text"] {
       background: #111318;
       color: #f3f4f6;
@@ -91,15 +76,8 @@
       border-radius: 8px;
       padding: 14px;
     }
-    .card .rotulo {
-      font-size: 12px;
-      color: #9ca3af;
-      margin-bottom: 6px;
-    }
-    .card .valor {
-      font-size: 20px;
-      font-weight: bold;
-    }
+    .card .rotulo { font-size: 12px; color: #9ca3af; margin-bottom: 6px; }
+    .card .valor { font-size: 20px; font-weight: bold; }
     .secao {
       background: #181b22;
       border: 1px solid #2a2f3a;
@@ -108,10 +86,7 @@
       margin-bottom: 16px;
       overflow-x: auto;
     }
-    .secao h2 {
-      margin: 0 0 10px;
-      font-size: 15px;
-    }
+    .secao h2 { margin: 0 0 10px; font-size: 15px; }
     .secao-topo {
       display: flex;
       justify-content: space-between;
@@ -120,20 +95,9 @@
       gap: 10px;
       margin-bottom: 12px;
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-    th, td {
-      text-align: left;
-      padding: 8px;
-      border-bottom: 1px solid #262b36;
-    }
-    .vazio {
-      color: #9ca3af;
-      font-size: 13px;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #262b36; }
+    .vazio { color: #9ca3af; font-size: 13px; }
     .badge {
       display: inline-block;
       padding: 2px 8px;
@@ -146,7 +110,6 @@
     .badge.err { background: rgba(239, 68, 68, 0.18); color: #f87171; }
     .badge.info { background: rgba(37, 99, 235, 0.22); color: #60a5fa; }
 
-    /* Histórico de Negociação */
     .split-negociacao {
       display: grid;
       grid-template-columns: 310px 1fr;
@@ -167,9 +130,7 @@
       border-bottom: 1px solid #262b36;
       cursor: pointer;
     }
-    .item-fornecedor:hover, .item-fornecedor.ativo {
-      background: #232834;
-    }
+    .item-fornecedor:hover, .item-fornecedor.ativo { background: #232834; }
     .chat-box {
       background: #181b22;
       border: 1px solid #2a2f3a;
@@ -201,23 +162,13 @@
       gap: 8px;
       margin-bottom: 10px;
     }
-    .msg {
-      max-width: 78%;
-      padding: 8px 11px;
-      border-radius: 8px;
-      font-size: 13px;
-    }
+    .msg { max-width: 78%; padding: 8px 11px; border-radius: 8px; font-size: 13px; }
     .msg.in { align-self: flex-start; background: #232834; }
     .msg.ai { align-self: flex-end; background: #064e3b; }
     .msg.humano { align-self: flex-end; background: #1e3a8a; }
     .msg .autor { font-size: 11px; color: #9ca3af; margin-bottom: 2px; }
-    .composer {
-      display: flex;
-      gap: 8px;
-    }
-    .composer input {
-      flex: 1;
-    }
+    .composer { display: flex; gap: 8px; }
+    .composer input { flex: 1; }
   </style>
 </head>
 <body>
@@ -227,6 +178,7 @@
       <button class="aba-btn ativa" id="btnAbaOperacao" onclick="trocarAba('operacao')">Operação &amp; Pedidos</button>
       <button class="aba-btn" id="btnAbaProspeccao" onclick="trocarAba('prospeccao')">Fila de Prospecção</button>
       <button class="aba-btn" id="btnAbaNegociacao" onclick="trocarAba('negociacao')">Histórico de Negociação</button>
+      <button class="aba-btn" id="btnAbaEvolucao" onclick="trocarAba('evolucao')">Auto-Melhoramento (IA)</button>
     </div>
   </div>
 
@@ -355,6 +307,23 @@
     </div>
   </div>
 
+  <!-- ABA 4: AUTO-MELHORAMENTO RECURSIVO -->
+  <div id="abaEvolucao" class="oculto">
+    <div class="secao">
+      <div class="secao-topo">
+        <h2>Versões do Playbook &amp; Prompts (Auto-Melhoramento Recursivo)</h2>
+        <button class="ok" onclick="rodarEvolucaoAgora()">Executar Ciclo de Auto-Melhoramento</button>
+      </div>
+      <div id="statusEvolucao" class="vazio" style="margin-bottom:10px;"></div>
+      <div id="boxPlaybooks"></div>
+    </div>
+
+    <div class="secao">
+      <h2>Lições Aprendidas Automaticamente (Auditoria + Intervenções Manuais)</h2>
+      <div id="boxLicoes"></div>
+    </div>
+  </div>
+
   <script>
     let fornecedorSelecionadoId = null;
     let takeoverAtivo = false;
@@ -363,13 +332,16 @@
       document.getElementById("abaOperacao").classList.toggle("oculto", aba !== "operacao");
       document.getElementById("abaProspeccao").classList.toggle("oculto", aba !== "prospeccao");
       document.getElementById("abaNegociacao").classList.toggle("oculto", aba !== "negociacao");
+      document.getElementById("abaEvolucao").classList.toggle("oculto", aba !== "evolucao");
 
       document.getElementById("btnAbaOperacao").classList.toggle("ativa", aba === "operacao");
       document.getElementById("btnAbaProspeccao").classList.toggle("ativa", aba === "prospeccao");
       document.getElementById("btnAbaNegociacao").classList.toggle("ativa", aba === "negociacao");
+      document.getElementById("btnAbaEvolucao").classList.toggle("ativa", aba === "evolucao");
 
       if (aba === "prospeccao") carregarProspeccao();
       if (aba === "negociacao") carregarNegociacoes();
+      if (aba === "evolucao") carregarEvolucao();
     }
 
     function fmtMoeda(v) {
@@ -552,7 +524,7 @@
       takeoverAtivo = Boolean(sup.manual_takeover);
 
       document.getElementById("chatNomeFornecedor").textContent = `${sup.business_name} (@${sup.instagram_handle || sup.phone || ""})`;
-      document.getElementById("chatMetaFornecedor").textContent = `Região: ${sup.region} | Canal: ${sup.channel} | Estado: ${sup.conversation_state}`;
+      document.getElementById("chatMetaFornecedor").textContent = `Região: ${sup.region} | Canal: ${sup.channel} | Estado: ${sup.conversation_state} | Prompt v${sup.playbook_version || 1}`;
       document.getElementById("chatAcoes").style.display = "flex";
       document.getElementById("boxComposer").style.display = "flex";
       document.getElementById("btnTakeover").textContent = takeoverAtivo ? "Devolver p/ IA" : "Assumir Conversa";
@@ -622,6 +594,55 @@
         alert("Fornecedor aprovado e cadastrado no Supabase!");
       }
       await selecionarFornecedor(fornecedorSelecionadoId);
+    }
+
+    async function carregarEvolucao() {
+      const resp = await fetch("/api/dashboard/evolution");
+      const dados = await resp.json();
+
+      document.getElementById("boxPlaybooks").innerHTML = montarTabela(
+        [
+          { titulo: "Versão", render: (r) => `<strong>v${r.version}</strong> ${r.is_active ? '<span class="badge ok">ATIVA</span>' : ""}` },
+          { titulo: "Diagnóstico / Motivo", render: (r) => r.rationale || "-" },
+          { titulo: "Conversas", render: (r) => r.conversations_count ?? 0 },
+          { titulo: "Aprovações", render: (r) => r.approved_count ?? 0 },
+          { titulo: "Intervenções", render: (r) => r.takeover_count ?? 0 },
+          {
+            titulo: "Ação",
+            render: (r) =>
+              r.is_active
+                ? `<span class="vazio">Em uso</span>`
+                : `<button class="sec" onclick="fazerRollback('${r.id}')">Restaurar Versão</button>`
+          }
+        ],
+        dados.playbooks,
+        "Usando playbook padrão v1. Execute o ciclo quando houver conversas para gerar a v2."
+      );
+
+      document.getElementById("boxLicoes").innerHTML = montarTabela(
+        [
+          { titulo: "Origem", render: (r) => `<span class="badge info">${r.source_type}</span>` },
+          { titulo: "Lição Aprendida", render: (r) => r.lesson_text },
+          { titulo: "Impacto", render: (r) => `${r.impact_score}/10` },
+          { titulo: "Versão", render: (r) => `v${r.playbook_version || 1}` }
+        ],
+        dados.lessons,
+        "Nenhuma lição extraída ainda."
+      );
+    }
+
+    async function rodarEvolucaoAgora() {
+      const st = document.getElementById("statusEvolucao");
+      st.textContent = "Auditando conversas e gerando melhorias...";
+      const resp = await fetch("/api/dashboard/evolution/run", { method: "POST" });
+      const dados = await resp.json();
+      st.textContent = `Resultado: ${dados.action}${dados.newVersion ? " (Nova versão v" + dados.newVersion + ")" : ""}${dados.reason ? " — " + dados.reason : ""}`;
+      await carregarEvolucao();
+    }
+
+    async function fazerRollback(id) {
+      await fetch(`/api/dashboard/evolution/${id}/rollback`, { method: "POST" });
+      await carregarEvolucao();
     }
 
     document.getElementById("btnAtualizar").addEventListener("click", carregarResumo);
